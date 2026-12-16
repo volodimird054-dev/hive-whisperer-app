@@ -31,7 +31,7 @@ function AppLayout() {
       <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 font-semibold">
-            <span className="text-2xl">🐝</span>
+            <img src="/icon-192.png?v=bee-comb-3" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
             <span className="text-lg">Пасічник</span>
           </Link>
           <div className="flex items-center gap-1">
