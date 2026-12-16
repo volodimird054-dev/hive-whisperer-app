@@ -9,7 +9,7 @@
   "lang": "uk",
   "orientation": "portrait",
   "icons": [
-    { "src": "/icon-192.png?v=bee-emblem-2", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png?v=bee-emblem-2", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icon-192.png?v=bee-comb-3", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png?v=bee-comb-3", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
