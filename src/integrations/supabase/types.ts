@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -25,6 +25,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -55,6 +56,7 @@ export type Database = {
           role: Database["public"]["Enums"]["apiary_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apiary_id: string
           created_at?: string
@@ -90,6 +92,7 @@ export type Database = {
           notes: string | null
           point_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -148,6 +151,7 @@ export type Database = {
           updated_at: string
           water_source: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           apiary_id: string
@@ -227,6 +231,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           color?: string | null
@@ -264,6 +269,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -289,6 +295,7 @@ export type Database = {
           notes: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: string | null
           created_at?: string
@@ -330,6 +337,7 @@ export type Database = {
           notes: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           harvested_at?: string
@@ -382,6 +390,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apiary_id?: string | null
           archived_at?: string | null
@@ -461,6 +470,7 @@ export type Database = {
           user_id: string
           works: string[] | null
         }
+        ComputedFields: never
         Insert: {
           aggression?: string | null
           brood_level?: string | null
@@ -524,6 +534,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           contact?: string | null
@@ -563,6 +574,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -592,6 +604,7 @@ export type Database = {
           old_value: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -637,6 +650,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_note?: string | null
           batch_id: string
@@ -704,6 +718,7 @@ export type Database = {
           user_id: string
           virgin_queens_count: number | null
         }
+        ComputedFields: never
         Insert: {
           acceptance_check_on?: string | null
           accepted_count?: number | null
@@ -782,6 +797,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apiary_id?: string | null
           category?: string | null
@@ -856,6 +872,7 @@ export type Database = {
           treated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dose?: string | null
