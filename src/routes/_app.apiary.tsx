@@ -9,9 +9,18 @@ import { Card } from "@/components/ui/card";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, UserPlus, Trash2, Users, MapPin } from "lucide-react";
+import { JournalExport } from "@/components/journal-export";
 
 export const Route = createFileRoute("/_app/apiary")({
   component: ApiaryPage,
+  head: () => ({ meta: [
+    { title: "Моя пасіка та журнал — Пасічник" },
+    { name: "description", content: "Керування пасікою, командою та вивантаження журналу оглядів і технічних карт." },
+    { property: "og:title", content: "Моя пасіка та журнал — Пасічник" },
+    { property: "og:description", content: "Журнал пасіки в CSV та для друку на А4." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function ApiaryPage() {
@@ -111,6 +120,7 @@ function ApiaryPage() {
         </Button>
       </Card>
 
+      {data && <JournalExport apiaryId={data.id} apiaryName={data.name} />}
       {data && <TeamSection apiaryId={data.id} ownerId={data.user_id} />}
     </div>
   );
