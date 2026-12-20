@@ -29,4 +29,21 @@ describe('journal export', () => {
     assert.ok(html.includes('&lt;script&gt;'));
     assert.ok(html.includes('size:A4 landscape'));
   });
+  test('print uses the selected orientation and matching instructions', () => {
+    const portrait = journalPrintHtml('Пасіка', 'Період', [], 'portrait');
+    assert.ok(portrait.includes('size:A4 portrait'));
+    assert.ok(portrait.includes('орієнтація — книжкова'));
+    const landscape = journalPrintHtml('Пасіка', 'Період', [], 'landscape');
+    assert.ok(landscape.includes('size:A4 landscape'));
+    assert.ok(landscape.includes('орієнтація — альбомна'));
+  });
+  test('print omits empty sections without losing filled sections', () => {
+    const html = journalPrintHtml('Пасіка', 'Період', [
+      { title: 'Обробки', headers: ['Дата'], rows: [] },
+      { title: 'Огляди', headers: ['Дата'], rows: [['2026-12-20']] },
+    ]);
+    assert.ok(!html.includes('Обробки'));
+    assert.ok(html.includes('Огляди (1)'));
+    assert.ok(html.includes('2026-12-20'));
+  });
 });

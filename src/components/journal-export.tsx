@@ -8,12 +8,13 @@ import { Download, Printer, Loader2, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadJournal, loadJournalPoints } from '@/lib/journal-data';
 import { journalCsv, journalPrintHtml } from '@/lib/journal-export';
-import type { JournalSection } from '@/lib/journal-export';
+import type { JournalSection, JournalOrientation } from '@/lib/journal-export';
 
 export function JournalExport({ apiaryId, apiaryName }: { apiaryId: string; apiaryName: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [pointId, setPointId] = useState('all');
+  const [orientation, setOrientation] = useState<JournalOrientation>('landscape');
   const [points, setPoints] = useState<{ id: string; name: string }[]>([]);
   const [pointsError, setPointsError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,7 @@ export function JournalExport({ apiaryId, apiaryName }: { apiaryId: string; apia
     if (!tab) return toast.error('Дозвольте відкриття нового вікна для друку журналу.');
     tab.opener = null;
     tab.document.open();
-    tab.document.write(journalPrintHtml(apiaryName, subtitle, sections));
+    tab.document.write(journalPrintHtml(apiaryName, subtitle, sections, orientation));
     tab.document.close();
     tab.document.getElementById('print')?.addEventListener('click', () => tab.print());
   }
@@ -70,6 +71,8 @@ export function JournalExport({ apiaryId, apiaryName }: { apiaryId: string; apia
       </div>
       <p className="text-xs text-muted-foreground">Залиште дати порожніми для всього журналу. Для сезону вкажіть 1 січня — 31 грудня.</p>
       <div><Label htmlFor="journal-point">Точок журналу</Label><Select value={pointId} onValueChange={v => { setPointId(v); reset(); }} disabled={busy}><SelectTrigger id="journal-point"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Усі точки</SelectItem>{points.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
+      <div><Label htmlFor="journal-orientation">Орієнтація друку А4</Label><Select value={orientation} onValueChange={v => setOrientation(v === 'portrait' ? 'portrait' : 'landscape')}><SelectTrigger id="journal-orientation"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="landscape">Альбомна (горизонтальна)</SelectItem><SelectItem value="portrait">Книжкова (вертикальна)</SelectItem></SelectContent></Select></div>
+      <p className="text-xs text-muted-foreground">Альбомна зручніша для широких таблиць. Орієнтацію можна змінити без повторної підготовки журналу; CSV не змінюється.</p>
       {pointsError && <p className="text-sm text-destructive">Не вдалося завантажити перелік точків. Оновіть сторінку.</p>}
       <Button onClick={prepare} disabled={busy} className="w-full">{busy && <Loader2 className="w-4 h-4 animate-spin mr-2" />}Підготувати журнал</Button>
     </fieldset>
