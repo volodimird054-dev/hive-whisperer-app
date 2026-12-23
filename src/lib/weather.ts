@@ -122,22 +122,79 @@ export function ratingInfo(r: BeekeepingRating) {
   }
 }
 
-export function rateDay(d: DailyDay): BeekeepingRating {
-  const isStorm = d.weather_code >= 95 && d.weather_code <= 99;
-  const tmean = (d.tmin + d.tmax) / 2;
-  if (isStorm || d.wind_speed_max > 12 || d.precipitation_sum > 10 || d.tmax < 5 || d.tmax > 35) return "bad";
-  if (tmean < 10 || tmean > 32 || d.wind_speed_max > 8 || d.precipitation_sum > 2) return "poor";
-  if (tmean >= 15 && tmean <= 28 && d.wind_speed_max < 5 && d.precipitation_sum === 0) return "great";
-  return "good";
+export type SeasonalAssessment = {
+  flow: string;
+  flight: string;
+  inspection: string;
+  rating: BeekeepingRating;
+  treatmentWindow: boolean;
+};
+
+/** Open-Meteo supplies the point's local ISO date; do not shift it through UTC. */
+export function assessSeasonalWeather(date: string, temperature: number, wind: number, precipitation: number, code: number): SeasonalAssessment {
+  const month = Number(date.slice(5, 7));
+  const day = Number(date.slice(8, 10));
+  const winter = month >= 11 || month <= 2;
+  const dry = precipitation === 0 && code < 51;
+  const calm = wind < 5;
+  const blocked = !dry || wind > 8 || temperature < 8 || temperature > 35;
+  const weatherRating: BeekeepingRating = blocked ? "bad"
+    : temperature >= 15 && temperature <= 28 && calm ? "great"
+    : temperature >= 12 && temperature <= 32 && wind <= 5 ? "good" : "poor";
+  const treatmentSeason = (month === 10 && day >= 20) || month === 11 || month === 2 || (month === 3 && day <= 10);
+  const treatmentWindow = treatmentSeason && temperature >= 4 && temperature <= 11 && dry && calm;
+
+  let flow = "Медозбору немає";
+  if (!blocked) {
+    if (month === 3) flow = "Можливий перший пилок";
+    else if ((month === 4 || month === 9) && temperature >= 12) flow = "Медозбір — підтримуючий";
+    else if (month >= 5 && month <= 8) flow = weatherRating === "great" ? "Медозбір — активний" : weatherRating === "good" ? "Медозбір — помірний" : "Медозбір — слабкий";
+  }
+  const flight = winter
+    ? temperature >= 8 && temperature <= 35 && dry && calm ? "можливий очисний обліт" : "зимовий спокій"
+    : weatherRating === "great" ? "активний літ бджіл" : weatherRating === "good" ? "нормальний літ бджіл" : weatherRating === "poor" ? "слабкий літ бджіл" : "бджоли сидять у вуликах";
+
+  let inspection = "Огляд не рекомендується";
+  let rating: BeekeepingRating = "bad";
+  if (winter) inspection = "Можливий безрозплідний період · огляд не рекомендується";
+  if (treatmentWindow) {
+    inspection = "За відсутності розплоду · можливе вікно для обробки проливом";
+    rating = "poor";
+  } else if (!winter && dry && wind <= 8 && temperature >= 12 && temperature <= 32) {
+    if (month === 3 || month === 10) {
+      inspection = "Короткий огляд без охолодження гнізда";
+      rating = "poor";
+    } else if (temperature >= 15 && temperature <= 28 && calm) {
+      inspection = "Сприятливо для повного огляду";
+      rating = "great";
+    } else {
+      inspection = "Лише швидкий огляд";
+      rating = "good";
+    }
+  }
+  return { flow, flight, inspection, rating, treatmentWindow };
 }
 
-export function rateCurrent(w: CurrentWeather, todayPrecip: number): BeekeepingRating {
-  const isStorm = w.weather_code >= 95 && w.weather_code <= 99;
-  if (isStorm || w.wind_speed_10m > 12 || todayPrecip > 10 || w.temperature_2m < 5 || w.temperature_2m > 35) return "bad";
-  if (w.temperature_2m < 10 || w.temperature_2m > 32 || w.wind_speed_10m > 8 || todayPrecip > 2) return "poor";
-  if (w.temperature_2m >= 15 && w.temperature_2m <= 28 && w.wind_speed_10m < 5 && w.precipitation === 0) return "great";
-  return "good";
+export function assessCurrentWeather(w: CurrentWeather): SeasonalAssessment {
+  return assessSeasonalWeather(w.time, w.temperature_2m, w.wind_speed_10m, w.precipitation, w.weather_code);
 }
+
+export function assessWeatherDay(d: DailyDay): SeasonalAssessment {
+  // Daytime maximum is a planning estimate, not permission to inspect at any hour.
+  return assessSeasonalWeather(d.date, d.tmax, d.wind_speed_max, d.precipitation_sum, d.weather_code);
+}
+
+export function rateDay(d: DailyDay): BeekeepingRating {
+  return assessWeatherDay(d).rating;
+}
+
+export function rateCurrent(w: CurrentWeather, _todayPrecip = 0): BeekeepingRating {
+  return assessCurrentWeather(w).rating;
+}
+
+const HEAT_ADVICE = "Перевірте воду в напувалках, вентиляцію та накрийте або притініть вулики під прямим сонцем.";
+const FROST_ADVICE = "Перевірте вентиляцію та відсутність сирості.";
+const STORM_ADVICE = "Сплануйте роботи на пасіці раніше.";
 
 export function buildAdvice(data: WeatherData): string[] {
   const tips: string[] = [];
@@ -145,11 +202,22 @@ export function buildAdvice(data: WeatherData): string[] {
   const today = data.daily[0];
   const tomorrow = data.daily[1];
 
-  if (cur.temperature_2m >= 15 && cur.temperature_2m <= 28 && cur.wind_speed_10m < 5 && cur.precipitation === 0) {
-    tips.push("Хороший день для огляду сімей.");
+  const season = assessCurrentWeather(cur);
+  const month = Number(cur.time.slice(5, 7));
+  if (month >= 11 || month <= 2) {
+    tips.push("Можливий безрозплідний період — розбирати гніздо не варто. За потреби перевірте льотки та слухайте сім’ї.");
+    if (season.flight === "можливий очисний обліт") tips.push("Можливий очисний обліт — не заважайте бджолам біля льотків.");
   }
-  if (today && today.tmax >= 22 && today.tmax <= 30 && today.precipitation_sum === 0 && today.wind_speed_max < 6) {
-    tips.push("Хороший день для відкачки меду.");
+  if (season.treatmentWindow) {
+    tips.push("Якщо підтверджено відсутність розплоду, можливе вікно для обробки від вароатозу проливом. Біпін / препарат на основі амітразу або щавлевої кислоти — лише за інструкцією конкретного препарату, з урахуванням дозволеної температури. Не змішуйте препарати.");
+  }
+  if (month === 3) tips.push("Початок сезону — підготуйте напувалки для бджіл.");
+  if (season.inspection === "Короткий огляд без охолодження гнізда") tips.push("Можливий короткий огляд: перевірка кормів і наявності розплоду.");
+  else if (season.rating === "great") tips.push("Хороший день для огляду сімей.");
+  else if (season.inspection === "Лише швидкий огляд") tips.push("Лише швидкий огляд без охолодження гнізда.");
+  else if (!season.treatmentWindow && month >= 3 && month <= 10) tips.push("Огляд не рекомендується.");
+  if (month >= 5 && month <= 8 && today && today.tmax >= 22 && today.tmax <= 30 && today.precipitation_sum === 0 && today.wind_speed_max < 6 && today.weather_code < 51) {
+    tips.push("Хороший день для відкачки меду за наявності зрілого меду.");
   }
   if (cur.wind_speed_10m > 10 || (today && today.wind_speed_max > 10)) {
     tips.push("Очікується сильний вітер — уникайте огляду з відкритим гніздом.");
@@ -169,13 +237,13 @@ export function buildAdvice(data: WeatherData): string[] {
   });
   if (laterRain >= 60 && cur.precipitation === 0) tips.push("Очікується дощ пізніше сьогодні.");
   if (cur.temperature_2m > 35 || (today && today.tmax > 35)) {
-    tips.push("Спека понад +35°C — підготуйте напувалки для бджіл.");
+    tips.push(`Спека понад +35°C — ${HEAT_ADVICE.charAt(0).toLowerCase()}${HEAT_ADVICE.slice(1)}`);
   }
   if (tomorrow && (today && today.tmax - tomorrow.tmax > 10)) {
-    tips.push("Очікується різке похолодання — забезпечте утеплення.");
+    tips.push("Очікується різке похолодання — скоротіть льотки та перевірте, чи немає сирості у вуликах.");
   }
-  if (today && today.weather_code >= 95) tips.push("Прогнозується гроза — не відкривайте вулики.");
-  if (today && today.tmin < 0) tips.push("Заморозки — перевірте утеплення сімей.");
+  if ((today && today.weather_code >= 95) || cur.weather_code >= 95) tips.push(`Очікується гроза — ${STORM_ADVICE.charAt(0).toLowerCase()}${STORM_ADVICE.slice(1)}`);
+  if (today && today.tmin < 0) tips.push(`Очікуються заморозки — ${FROST_ADVICE.charAt(0).toLowerCase()}${FROST_ADVICE.slice(1)}`);
   return tips;
 }
 
@@ -197,16 +265,16 @@ export function buildAlerts(data: WeatherData): WeatherAlert[] {
     alerts.push({ key: "rain-soon", title: "Скоро почнеться дощ", body: `Ймовірність: ${data.precip_prob_next_24h_max}%` });
   }
   if (cur.temperature_2m > 35 || (today && today.tmax > 35)) {
-    alerts.push({ key: "heat", title: "Спека понад +35°C", body: "Забезпечте напувалки для бджіл" });
+    alerts.push({ key: "heat", title: "Спека понад +35°C", body: HEAT_ADVICE });
   }
   if (cur.wind_speed_10m > 15 || (today && today.wind_gusts_max > 15)) {
     alerts.push({ key: "wind", title: "Пориви вітру понад 15 м/с", body: "Уникайте огляду сімей" });
   }
   if (today && today.tmin < 0) {
-    alerts.push({ key: "frost", title: "Заморозки", body: `Мінімум: ${today.tmin.toFixed(0)}°C` });
+    alerts.push({ key: "frost", title: "Заморозки", body: `Мінімум: ${today.tmin.toFixed(0)}°C. ${FROST_ADVICE}` });
   }
   if ((today && today.weather_code >= 95) || (cur.weather_code >= 95 && cur.weather_code <= 99)) {
-    alerts.push({ key: "storm", title: "Гроза", body: "Не відкривайте вулики" });
+    alerts.push({ key: "storm", title: "Гроза", body: STORM_ADVICE });
   }
   return alerts;
 }

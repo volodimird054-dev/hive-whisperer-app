@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Bell, BellOff, Wind, Droplets, Gauge, Sun, Sunrise, Sunset, CloudRain, Thermometer } from "lucide-react";
 import {
   fetchWeather, weatherCodeInfo, windDirLabel, rateDay, rateCurrent, ratingInfo,
-  buildAdvice, buildAlerts, dayOfWeekShort, formatHM,
+  buildAdvice, buildAlerts, dayOfWeekShort, formatHM, assessCurrentWeather, assessWeatherDay,
 } from "@/lib/weather";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -97,6 +97,7 @@ export function PointWeather({ lat, lng, pointId }: Props) {
   const today = data.daily[0];
   const curInfo = weatherCodeInfo(cur.weather_code);
   const curRating = ratingInfo(rateCurrent(cur, today?.precipitation_sum ?? 0));
+  const season = assessCurrentWeather(cur);
   const advice = buildAdvice(data);
   const alerts = buildAlerts(data);
 
@@ -126,6 +127,11 @@ export function PointWeather({ lat, lng, pointId }: Props) {
           </div>
         </div>
 
+        <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+          <p>{season.flow} · {season.flight}</p>
+          <p>{season.inspection}</p>
+          <p>Орієнтовно за календарем України й погодою; фактичний взяток залежить від цвітіння. Відсутність розплоду календар не підтверджує.</p>
+        </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 mt-4 text-sm">
           <Stat icon={<Wind className="w-4 h-4" />} label="Вітер" value={`${cur.wind_speed_10m.toFixed(1)} м/с ${windDirLabel(cur.wind_direction_10m)}`} />
           <Stat icon={<Droplets className="w-4 h-4" />} label="Вологість" value={`${cur.relative_humidity_2m}%`} />
@@ -158,8 +164,9 @@ export function PointWeather({ lat, lng, pointId }: Props) {
           {data.daily.map(d => {
             const info = weatherCodeInfo(d.weather_code);
             const r = ratingInfo(rateDay(d));
+            const daySeason = assessWeatherDay(d);
             return (
-              <Card key={d.date} className="p-3 min-w-[130px] flex-shrink-0">
+              <Card key={d.date} className="p-3 w-[180px] shrink-0">
                 <div className="text-xs font-medium">{dayOfWeekShort(d.date)}</div>
                 <div className="text-[10px] text-muted-foreground">{new Date(d.date).toLocaleDateString("uk-UA", { day: "numeric", month: "short" })}</div>
                 <div className="text-3xl my-1">{info.emoji}</div>
@@ -169,6 +176,8 @@ export function PointWeather({ lat, lng, pointId }: Props) {
                   <div>🌬 {d.wind_speed_max.toFixed(0)}/{d.wind_gusts_max.toFixed(0)} м/с</div>
                   <div>💦 {Math.round(d.humidity_mean)}%</div>
                 </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">{daySeason.flow}</p>
+                <p className="text-[11px] text-muted-foreground">{daySeason.inspection}</p>
                 <Badge className={`mt-2 text-[10px] px-1.5 py-0 ${r.color}`} variant="secondary">
                   {r.emoji} {r.label}
                 </Badge>

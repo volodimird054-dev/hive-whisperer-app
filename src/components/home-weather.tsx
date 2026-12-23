@@ -2,16 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Droplets, Wind, Flower2, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchWeather, geocodeAddress, weatherCodeInfo, rateCurrent, dayOfWeekShort } from "@/lib/weather";
+import { fetchWeather, geocodeAddress, weatherCodeInfo, assessCurrentWeather, assessWeatherDay, dayOfWeekShort } from "@/lib/weather";
 
 type Pt = { id: string; name: string; lat: number | null; lng: number | null; address: string | null; location: string | null };
-
-const RATING_TEXT = {
-  great: { text: "сприятливі умови для льоту бджіл", flow: "Медозбір — активний" },
-  good: { text: "нормальні умови для льоту", flow: "Медозбір — помірний" },
-  poor: { text: "слабкий літ бджіл", flow: "Медозбір — слабкий" },
-  bad: { text: "бджоли сидять у вуликах", flow: "Медозбору немає" },
-} as const;
 
 export function HomeWeather() {
   const [idx, setIdx] = useState(0);
@@ -47,7 +40,7 @@ export function HomeWeather() {
   if (!points.length) return null;
   const cur = w?.current;
   const info = cur ? weatherCodeInfo(cur.weather_code) : null;
-  const r = cur ? RATING_TEXT[rateCurrent(cur, w!.daily[0]?.precipitation_sum ?? 0)] : null;
+  const r = cur ? assessCurrentWeather(cur) : null;
 
   return (
     <div className="space-y-2">
@@ -69,7 +62,7 @@ export function HomeWeather() {
           {info && <span className="text-2xl drop-shadow-[0_0_8px_var(--honey)]">{info.emoji}</span>}
         </div>
         <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-          {info && r ? `${info.label}, ${r.text}` : isLoading ? "Завантаження…" : "Немає даних погоди"}
+          {info && r ? `${info.label}, ${r.flight}` : isLoading ? "Завантаження…" : "Немає даних погоди"}
         </p>
       </div>
       <div className="flex flex-1 flex-col justify-center gap-2 border-l border-border pl-3 text-[11px]">
@@ -86,6 +79,8 @@ export function HomeWeather() {
         </div>
       )}
     </button>
+      {r && <p className="px-2 text-xs text-muted-foreground">{r.inspection}</p>}
+      <p className="px-2 text-[11px] text-muted-foreground">Орієнтовно за календарем України й погодою; фактичний взяток залежить від цвітіння. Відсутність розплоду календар не підтверджує.</p>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -99,8 +94,10 @@ export function HomeWeather() {
         <div className="bee-tile divide-y divide-border p-2">
           {(w?.daily ?? []).slice(0, 7).map((d, i) => {
             const di = weatherCodeInfo(d.weather_code);
+            const season = assessWeatherDay(d);
             return (
-              <div key={d.date} className="flex items-center gap-3 px-2 py-2 text-sm">
+              <div key={d.date} className="px-2 py-2 text-sm">
+              <div className="flex items-center gap-3">
                 <span className="w-16 text-muted-foreground">
                   {i === 0 ? "Сьогодні" : `${dayOfWeekShort(d.date)} ${d.date.slice(8, 10)}.${d.date.slice(5, 7)}`}
                 </span>
@@ -108,6 +105,8 @@ export function HomeWeather() {
                 <span className="flex-1 truncate text-xs text-muted-foreground">{di.label}</span>
                 <span className="flex items-center gap-0.5 text-xs text-muted-foreground"><Droplets className="h-3 w-3 text-honey" />{Math.round(d.precipitation_probability_max)}%</span>
                 <span className="w-16 text-right font-semibold">{Math.round(d.tmax)}° <span className="text-muted-foreground">{Math.round(d.tmin)}°</span></span>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">{season.flow} · {season.inspection}</p>
               </div>
             );
           })}
